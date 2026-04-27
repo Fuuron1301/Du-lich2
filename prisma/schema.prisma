@@ -1,0 +1,226 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+enum TourDuration {
+  ONE_DAY
+  TWO_DAYS_ONE_NIGHT
+  THREE_DAYS_TWO_NIGHTS
+}
+
+enum CruiseType {
+  LUXURY
+  BUDGET
+  FAMILY
+}
+
+enum ServiceKind {
+  INCLUDED
+  EXCLUDED
+}
+
+enum BookingStatus {
+  DRAFT
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  FAILED
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  MANUAL
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String?
+  role         Role      @default(CUSTOMER)
+  bookings     Booking[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Tour {
+  id             String           @id @default(cuid())
+  slug           String           @unique
+  destination    String
+  duration       TourDuration
+  cruiseType     CruiseType
+  basePriceCents Int
+  currency       String           @default("USD")
+  popularity     Int              @default(0)
+  rating         Float            @default(0)
+  reviewCount    Int              @default(0)
+  isPublished    Boolean          @default(true)
+  translations   TourTranslation[]
+  images         TourImage[]
+  itinerary      ItineraryItem[]
+  services       ServiceItem[]
+  reviews        Review[]
+  availability   Availability[]
+  bookingItems   BookingItem[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([destination])
+  @@index([duration])
+  @@index([cruiseType])
+  @@index([basePriceCents])
+  @@index([rating])
+  @@index([popularity])
+}
+
+model TourTranslation {
+  id          String @id @default(cuid())
+  tourId      String
+  locale      String
+  title       String
+  summary     String
+  description String
+  metaTitle   String
+  metaDesc    String
+  tour        Tour   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, locale])
+  @@index([locale])
+}
+
+model TourImage {
+  id       String  @id @default(cuid())
+  tourId   String
+  url      String
+  alt      String
+  position Int     @default(0)
+  tour     Tour    @relation(fields: [tourId], references: [id], onDelete: Cascade)
+}
+
+model ItineraryItem {
+  id          String @id @default(cuid())
+  tourId      String
+  day         Int
+  time        String
+  title       String
+  description String
+  tour        Tour   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@index([day])
+}
+
+model ServiceItem {
+  id     String      @id @default(cuid())
+  tourId String
+  kind   ServiceKind
+  label  String
+  tour   Tour        @relation(fields: [tourId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  tourId    String
+  author    String
+  rating    Int
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@index([rating])
+}
+
+model Availability {
+  id             String   @id @default(cuid())
+  tourId         String
+  date           DateTime
+  seatsTotal     Int
+  seatsRemaining Int
+  priceCents     Int?
+  tour           Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, date])
+  @@index([date])
+}
+
+model Coupon {
+  id              String    @id @default(cuid())
+  code            String    @unique
+  percentOff      Int?
+  amountOffCents  Int?
+  expiresAt       DateTime?
+  maxRedemptions  Int?
+  redemptionCount Int       @default(0)
+  isActive        Boolean   @default(true)
+  bookings        Booking[]
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  code            String        @unique
+  userId          String?
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  status          BookingStatus @default(PENDING_PAYMENT)
+  subtotalCents   Int
+  discountCents   Int           @default(0)
+  totalCents      Int
+  currency        String        @default("USD")
+  couponId        String?
+  items           BookingItem[]
+  payments        Payment[]
+  user            User?         @relation(fields: [userId], references: [id])
+  coupon          Coupon?       @relation(fields: [couponId], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([customerEmail])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model BookingItem {
+  id          String   @id @default(cuid())
+  bookingId   String
+  tourId      String
+  travelDate  DateTime
+  guests      Int
+  unitCents   Int
+  totalCents  Int
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tour        Tour     @relation(fields: [tourId], references: [id])
+}
+
+model Payment {
+  id                 String          @id @default(cuid())
+  bookingId          String
+  provider           PaymentProvider
+  status             PaymentStatus   @default(PENDING)
+  amountCents        Int
+  externalId         String?
+  externalCheckoutUrl String?
+  booking            Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([externalId])
+}
