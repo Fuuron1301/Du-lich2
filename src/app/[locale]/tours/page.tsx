@@ -7,6 +7,8 @@ import {TourCard} from '@/components/tour/tour-card';
 import {TourFilters} from '@/components/tour/tour-filters';
 import {Breadcrumbs} from '@/components/layout/breadcrumbs';
 
+export const revalidate = 300;
+
 export async function generateMetadata({params}: {params: {locale: Locale}}): Promise<Metadata> {
   const t = await getTranslations({locale: params.locale, namespace: 'tours'});
   return {

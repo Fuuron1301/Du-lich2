@@ -12,6 +12,17 @@ import type {Locale} from '@/i18n/routing';
 import {formatMoney} from '@/lib/money';
 import {breadcrumbJsonLd, tourJsonLd} from '@/lib/seo';
 import {getTourBySlug, getTourTranslation} from '@/lib/tours';
+import {prisma} from '@/lib/prisma';
+import {locales} from '@/i18n/routing';
+
+export const revalidate = 600;
+
+export async function generateStaticParams() {
+  const tours = await prisma.tour
+    .findMany({where: {isPublished: true}, select: {slug: true}})
+    .catch(() => []);
+  return tours.flatMap((tour) => locales.map((locale) => ({locale, slug: tour.slug})));
+}
 
 const DURATION_LABEL_KEYS: Record<string, 'oneDay' | 'twoDays' | 'threeDays'> = {
   ONE_DAY: 'oneDay',
@@ -32,13 +43,27 @@ export async function generateMetadata({params}: {params: {locale: Locale; slug:
   const translation = getTourTranslation(tour, params.locale);
   const image = tour.images[0];
 
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
+  const canonical = `${baseUrl}/${params.locale}/tours/${tour.slug}`;
+  const languageAlternates = Object.fromEntries(
+    locales.map((locale) => [locale, `${baseUrl}/${locale}/tours/${tour.slug}`])
+  );
+
   return {
     title: translation?.metaTitle ?? translation?.title,
     description: translation?.metaDesc ?? translation?.summary,
+    alternates: {canonical, languages: languageAlternates},
     openGraph: {
       title: translation?.metaTitle ?? translation?.title,
       description: translation?.metaDesc ?? translation?.summary,
       type: 'website',
+      url: canonical,
+      images: image ? [image.url] : []
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: translation?.metaTitle ?? translation?.title,
+      description: translation?.metaDesc ?? translation?.summary,
       images: image ? [image.url] : []
     }
   };
