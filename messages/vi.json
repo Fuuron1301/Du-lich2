@@ -176,11 +176,13 @@
     "duration": "Thời lượng",
     "cruiseType": "Loại du thuyền",
     "translations": "Dịch thuật",
-    "title": "Tiêu đề",
-    "summary": "Mô tả ngắn",
-    "description": "Mô tả",
-    "metaTitle": "Meta title",
-    "metaDesc": "Meta description",
+    "form": {
+      "title": "Tiêu đề",
+      "summary": "Mô tả ngắn",
+      "description": "Mô tả",
+      "metaTitle": "Meta title",
+      "metaDesc": "Meta description"
+    },
     "save": "Lưu",
     "availabilityIntro": "Thêm hoặc cập nhật lịch trống cho mỗi tour. Có thể đặt giá riêng theo ngày.",
     "slots": "lịch",

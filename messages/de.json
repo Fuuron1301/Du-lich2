@@ -176,11 +176,13 @@
     "duration": "Dauer",
     "cruiseType": "Typ",
     "translations": "Übersetzungen",
-    "title": "Titel",
-    "summary": "Kurzbeschreibung",
-    "description": "Beschreibung",
-    "metaTitle": "Meta-Titel",
-    "metaDesc": "Meta-Beschreibung",
+    "form": {
+      "title": "Titel",
+      "summary": "Kurzbeschreibung",
+      "description": "Beschreibung",
+      "metaTitle": "Meta-Titel",
+      "metaDesc": "Meta-Beschreibung"
+    },
     "save": "Speichern",
     "availabilityIntro": "Verfügbarkeitstermine erstellen oder aktualisieren. Optional Preis pro Datum.",
     "slots": "Termine",

@@ -176,11 +176,13 @@
     "duration": "Duration",
     "cruiseType": "Cruise type",
     "translations": "Translations",
-    "title": "Title",
-    "summary": "Summary",
-    "description": "Description",
-    "metaTitle": "Meta title",
-    "metaDesc": "Meta description",
+    "form": {
+      "title": "Title",
+      "summary": "Summary",
+      "description": "Description",
+      "metaTitle": "Meta title",
+      "metaDesc": "Meta description"
+    },
     "save": "Save",
     "availabilityIntro": "Add or update availability slots for each tour. Override base price per date if needed.",
     "slots": "slots",
