@@ -25,8 +25,19 @@ export const bookingSchema = z.object({
   customerEmail: z.string().email(),
   customerPhone: z.string().trim().min(6).max(30),
   couponCode: z.string().trim().optional(),
-  locale: z.enum(['en', 'de', 'zh']).default('en'),
+  locale: z.enum(['en', 'vi', 'de', 'zh']).default('en'),
+  paymentMethod: z.enum(['STRIPE', 'PAYPAL']).default('STRIPE'),
   items: z.array(bookingItemSchema).min(1).max(10)
+});
+
+export const cancelBookingSchema = z.object({
+  code: z.string().trim().min(4).max(40),
+  email: z.string().email()
+});
+
+export const paypalCaptureSchema = z.object({
+  orderId: z.string().min(1),
+  bookingCode: z.string().trim().min(4).max(40)
 });
 
 export const adminTourSchema = z.object({
@@ -37,7 +48,7 @@ export const adminTourSchema = z.object({
   basePriceCents: z.number().int().positive(),
   isPublished: z.boolean().default(true),
   translations: z.array(z.object({
-    locale: z.enum(['en', 'de', 'zh']),
+    locale: z.enum(['en', 'vi', 'de', 'zh']),
     title: z.string().trim().min(3).max(180),
     summary: z.string().trim().min(10).max(300),
     description: z.string().trim().min(20),

@@ -1,10 +1,11 @@
 import {NextResponse} from 'next/server';
 import {prisma} from '@/lib/prisma';
 import {createBookingCode} from '@/lib/booking-code';
-import {calculateDiscount, formatMoney} from '@/lib/money';
+import {calculateDiscount} from '@/lib/money';
 import {bookingSchema} from '@/lib/validators';
 import {getStripe} from '@/lib/stripe';
-import {sendBookingConfirmation} from '@/lib/email';
+import {createPaypalOrder, isPaypalConfigured} from '@/lib/paypal';
+import {sendAdminBookingNotification, sendBookingConfirmation} from '@/lib/email';
 
 export async function POST(request: Request) {
   const payload = bookingSchema.parse(await request.json());
@@ -36,7 +37,14 @@ export async function POST(request: Request) {
     const tour = tours.find((entry) => entry.id === item.tourId)!;
     const slot = availability.find((entry) => entry.tourId === item.tourId && entry.date.toISOString() === item.travelDate);
     const unitCents = slot?.priceCents ?? tour.basePriceCents;
-    return {...item, unitCents, totalCents: unitCents * item.guests, tour};
+    const title = tour.translations.find((tt) => tt.locale === payload.locale)?.title ?? tour.translations[0]?.title ?? tour.slug;
+    return {
+      ...item,
+      unitCents,
+      totalCents: unitCents * item.guests,
+      tour,
+      title
+    };
   });
 
   const subtotalCents = lineItems.reduce((sum, item) => sum + item.totalCents, 0);
@@ -45,6 +53,7 @@ export async function POST(request: Request) {
     : null;
   const discountCents = calculateDiscount(subtotalCents, coupon ?? undefined);
   const totalCents = subtotalCents - discountCents;
+  const currency = lineItems[0]?.tour.currency ?? 'USD';
 
   const booking = await prisma.$transaction(async (tx) => {
     for (const item of payload.items) {
@@ -64,6 +73,7 @@ export async function POST(request: Request) {
         customerName: payload.customerName,
         customerEmail: payload.customerEmail,
         customerPhone: payload.customerPhone,
+        currency,
         subtotalCents,
         discountCents,
         totalCents,
@@ -82,32 +92,96 @@ export async function POST(request: Request) {
     });
   });
 
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin;
+  const successUrl = `${appUrl}/${payload.locale}/success?booking=${booking.code}`;
+  const cancelUrl = `${appUrl}/${payload.locale}/checkout?status=cancelled&booking=${booking.code}`;
+
+  if (payload.paymentMethod === 'PAYPAL') {
+    if (!isPaypalConfigured()) {
+      const order = await fakeApprove(booking, lineItems, payload.locale, successUrl);
+      return NextResponse.json({
+        bookingId: booking.id,
+        bookingCode: booking.code,
+        provider: 'PAYPAL',
+        checkoutUrl: order.approveUrl,
+        orderId: order.orderId
+      });
+    }
+
+    const order = await createPaypalOrder({
+      amountCents: totalCents,
+      currency,
+      bookingCode: booking.code,
+      returnUrl: `${appUrl}/${payload.locale}/checkout/paypal-return?bookingCode=${booking.code}`,
+      cancelUrl
+    });
+
+    await prisma.payment.create({
+      data: {
+        bookingId: booking.id,
+        provider: 'PAYPAL',
+        status: 'PENDING',
+        amountCents: totalCents,
+        externalId: order.orderId,
+        externalCheckoutUrl: order.approveUrl
+      }
+    });
+
+    return NextResponse.json({
+      bookingId: booking.id,
+      bookingCode: booking.code,
+      provider: 'PAYPAL',
+      checkoutUrl: order.approveUrl,
+      orderId: order.orderId
+    });
+  }
+
   const stripe = getStripe();
 
   if (!stripe) {
-    await sendBookingConfirmation({
-      to: booking.customerEmail,
-      bookingCode: booking.code,
-      total: formatMoney(booking.totalCents, booking.currency, payload.locale)
-    });
-
-    return NextResponse.json({bookingId: booking.id, bookingCode: booking.code, checkoutUrl: `/${payload.locale}/success?booking=${booking.code}`});
+    await prisma.booking.update({where: {id: booking.id}, data: {status: 'CONFIRMED'}});
+    const items = booking.items.map((item) => ({
+      title: item.tour.translations.find((tt) => tt.locale === payload.locale)?.title ?? item.tour.slug,
+      travelDate: item.travelDate,
+      guests: item.guests,
+      totalCents: item.totalCents
+    }));
+    await Promise.all([
+      sendBookingConfirmation({
+        to: booking.customerEmail,
+        bookingCode: booking.code,
+        customerName: booking.customerName,
+        totalCents: booking.totalCents,
+        currency: booking.currency,
+        locale: payload.locale,
+        items,
+        manageUrl: `${appUrl}/${payload.locale}/bookings/${booking.code}`
+      }),
+      sendAdminBookingNotification({
+        to: booking.customerEmail,
+        bookingCode: booking.code,
+        customerName: booking.customerName,
+        totalCents: booking.totalCents,
+        currency: booking.currency,
+        locale: payload.locale,
+        items
+      })
+    ]);
+    return NextResponse.json({bookingId: booking.id, bookingCode: booking.code, provider: 'MANUAL', checkoutUrl: successUrl});
   }
 
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
     customer_email: booking.customerEmail,
-    metadata: {bookingId: booking.id, bookingCode: booking.code},
-    success_url: `${process.env.NEXT_PUBLIC_APP_URL}/${payload.locale}/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/${payload.locale}/checkout?status=cancelled`,
+    metadata: {bookingId: booking.id, bookingCode: booking.code, locale: payload.locale},
+    success_url: successUrl,
+    cancel_url: cancelUrl,
     line_items: lineItems.map((item) => ({
       quantity: item.guests,
       price_data: {
-        currency: booking.currency.toLowerCase(),
+        currency: currency.toLowerCase(),
         unit_amount: item.unitCents,
-        product_data: {
-          name: item.tour.translations.find((translation) => translation.locale === payload.locale)?.title ?? item.tour.slug
-        }
+        product_data: {name: item.title}
       }
     }))
   });
@@ -123,5 +197,24 @@ export async function POST(request: Request) {
     }
   });
 
-  return NextResponse.json({bookingId: booking.id, bookingCode: booking.code, checkoutUrl: session.url});
+  return NextResponse.json({bookingId: booking.id, bookingCode: booking.code, provider: 'STRIPE', checkoutUrl: session.url});
+}
+
+async function fakeApprove(
+  booking: {id: string; code: string},
+  _lineItems: unknown,
+  _locale: string,
+  successUrl: string
+) {
+  await prisma.payment.create({
+    data: {
+      bookingId: booking.id,
+      provider: 'PAYPAL',
+      status: 'PENDING',
+      amountCents: 0,
+      externalId: `MOCK-${booking.code}`,
+      externalCheckoutUrl: successUrl
+    }
+  });
+  return {orderId: `MOCK-${booking.code}`, approveUrl: successUrl};
 }
