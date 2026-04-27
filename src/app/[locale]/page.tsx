@@ -5,7 +5,10 @@ import {getTranslations} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import type {Locale} from '@/i18n/routing';
 import {getFeaturedTours} from '@/lib/tours';
+import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
 import {TourCard} from '@/components/tour/tour-card';
+
+export const revalidate = 300;
 
 export async function generateMetadata({params}: {params: {locale: Locale}}): Promise<Metadata> {
   const t = await getTranslations({locale: params.locale, namespace: 'home'});
@@ -25,9 +28,13 @@ export async function generateMetadata({params}: {params: {locale: Locale}}): Pr
 export default async function HomePage({params}: {params: {locale: Locale}}) {
   const t = await getTranslations({locale: params.locale, namespace: 'home'});
   const tours = await getFeaturedTours(params.locale);
+  const organizationLd = organizationJsonLd(params.locale);
+  const websiteLd = websiteJsonLd(params.locale);
 
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(organizationLd)}} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(websiteLd)}} />
       <section className="relative overflow-hidden bg-gradient-to-br from-cyan-50 via-white to-orange-50">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-24">
           <div className="flex flex-col justify-center">
