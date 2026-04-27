@@ -190,19 +190,19 @@ export function TourForm({
           const tt = value.translations.find((entry) => entry.locale === loc)!;
           return (
             <div key={loc} className="mt-5 grid gap-4">
-              <Field label={t('title')}>
+              <Field label={t('form.title')}>
                 <input value={tt.title} onChange={(event) => patchTranslation(loc, {title: event.target.value})} className="w-full rounded-2xl border border-slate-200 px-4 py-3" />
               </Field>
-              <Field label={t('summary')}>
+              <Field label={t('form.summary')}>
                 <textarea rows={2} value={tt.summary} onChange={(event) => patchTranslation(loc, {summary: event.target.value})} className="w-full rounded-2xl border border-slate-200 px-4 py-3" />
               </Field>
-              <Field label={t('description')}>
+              <Field label={t('form.description')}>
                 <textarea rows={5} value={tt.description} onChange={(event) => patchTranslation(loc, {description: event.target.value})} className="w-full rounded-2xl border border-slate-200 px-4 py-3" />
               </Field>
-              <Field label={t('metaTitle')}>
+              <Field label={t('form.metaTitle')}>
                 <input value={tt.metaTitle} onChange={(event) => patchTranslation(loc, {metaTitle: event.target.value})} className="w-full rounded-2xl border border-slate-200 px-4 py-3" />
               </Field>
-              <Field label={t('metaDesc')}>
+              <Field label={t('form.metaDesc')}>
                 <input value={tt.metaDesc} onChange={(event) => patchTranslation(loc, {metaDesc: event.target.value})} className="w-full rounded-2xl border border-slate-200 px-4 py-3" />
               </Field>
             </div>

@@ -176,11 +176,13 @@
     "duration": "时长",
     "cruiseType": "邮轮类型",
     "translations": "翻译",
-    "title": "标题",
-    "summary": "简介",
-    "description": "描述",
-    "metaTitle": "Meta 标题",
-    "metaDesc": "Meta 描述",
+    "form": {
+      "title": "标题",
+      "summary": "简介",
+      "description": "描述",
+      "metaTitle": "Meta 标题",
+      "metaDesc": "Meta 描述"
+    },
     "save": "保存",
     "availabilityIntro": "为每个行程添加或更新可订日期，并可独立设价。",
     "slots": "日期",
