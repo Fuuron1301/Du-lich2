@@ -2,6 +2,7 @@ import type {Tour, TourImage, TourTranslation} from '@prisma/client';
 
 export function tourJsonLd(tour: Tour & {translations: TourTranslation[]; images: TourImage[]}, locale: string) {
   const translation = tour.translations.find((item) => item.locale === locale) ?? tour.translations[0];
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
 
   return {
     '@context': 'https://schema.org',
@@ -14,13 +15,30 @@ export function tourJsonLd(tour: Tour & {translations: TourTranslation[]; images
       price: tour.basePriceCents / 100,
       priceCurrency: tour.currency,
       availability: 'https://schema.org/InStock',
-      url: `${process.env.NEXT_PUBLIC_APP_URL}/${locale}/tours/${tour.slug}`
+      url: `${baseUrl}/${locale}/tours/${tour.slug}`
     },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: tour.rating,
-      reviewCount: tour.reviewCount
-    },
+    aggregateRating:
+      tour.reviewCount > 0
+        ? {
+            '@type': 'AggregateRating',
+            ratingValue: tour.rating,
+            reviewCount: tour.reviewCount
+          }
+        : undefined,
     touristType: tour.cruiseType.toLowerCase()
+  };
+}
+
+export function breadcrumbJsonLd(items: Array<{label: string; href: string}>) {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.label,
+      item: `${baseUrl}${item.href}`
+    }))
   };
 }

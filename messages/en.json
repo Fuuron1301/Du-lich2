@@ -53,7 +53,11 @@
     "perPerson": "per person",
     "reviews": "reviews",
     "viewDetails": "View details",
-    "noResults": "No tours match your filters."
+    "noResults": "No tours match your filters.",
+    "apply": "Apply",
+    "clear": "Clear all",
+    "page": "Page",
+    "showingResults": "{count} cruises"
   },
   "detail": {
     "bookNow": "Book Now",
@@ -71,7 +75,9 @@
     "addToCart": "Add to cart",
     "checkout": "Checkout",
     "availableSeats": "seats left",
-    "schemaLabel": "Structured tour data"
+    "schemaLabel": "Structured tour data",
+    "home": "Home",
+    "tours": "Tours"
   },
   "checkout": {
     "metaTitle": "Checkout | BayVoyage",

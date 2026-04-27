@@ -53,7 +53,11 @@
     "perPerson": "pro Person",
     "reviews": "Bewertungen",
     "viewDetails": "Details ansehen",
-    "noResults": "Keine Touren passen zu Ihren Filtern."
+    "noResults": "Keine Touren passen zu Ihren Filtern.",
+    "apply": "Anwenden",
+    "clear": "Filter löschen",
+    "page": "Seite",
+    "showingResults": "{count} Kreuzfahrten"
   },
   "detail": {
     "bookNow": "Jetzt buchen",
@@ -71,7 +75,9 @@
     "addToCart": "In den Warenkorb",
     "checkout": "Checkout",
     "availableSeats": "Plätze frei",
-    "schemaLabel": "Strukturierte Tourdaten"
+    "schemaLabel": "Strukturierte Tourdaten",
+    "home": "Startseite",
+    "tours": "Touren"
   },
   "checkout": {
     "metaTitle": "Checkout | BayVoyage",

@@ -6,13 +6,7 @@ import {ShoppingCart} from 'lucide-react';
 import {useRouter} from '@/i18n/navigation';
 import {formatMoney} from '@/lib/money';
 import type {Locale} from '@/i18n/routing';
-
-type AvailabilityOption = {
-  id: string;
-  date: string;
-  seatsRemaining: number;
-  priceCents: number;
-};
+import {AvailabilityCalendar, type AvailabilitySlot} from '@/components/tour/availability-calendar';
 
 type CartItem = {
   tourId: string;
@@ -24,7 +18,21 @@ type CartItem = {
   currency: string;
 };
 
-export function BookingWidget({tourId, title, slug, currency, locale, availability}: {tourId: string; title: string; slug: string; currency: string; locale: Locale; availability: AvailabilityOption[]}) {
+export function BookingWidget({
+  tourId,
+  title,
+  slug,
+  currency,
+  locale,
+  availability
+}: {
+  tourId: string;
+  title: string;
+  slug: string;
+  currency: string;
+  locale: Locale;
+  availability: AvailabilitySlot[];
+}) {
   const t = useTranslations('detail');
   const router = useRouter();
   const [selectedDate, setSelectedDate] = useState(availability[0]?.date ?? '');
@@ -57,45 +65,83 @@ export function BookingWidget({tourId, title, slug, currency, locale, availabili
     }
   }
 
+  const formattedSelectedDate = selectedSlot
+    ? new Intl.DateTimeFormat(locale, {dateStyle: 'long'}).format(new Date(selectedSlot.date))
+    : '';
+
   return (
-    <aside id="booking" className="rounded-3xl border border-slate-200 bg-white p-5 shadow-soft lg:sticky lg:top-24">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-slate-500">{t('from')}</p>
-          <p className="text-3xl font-black text-brand-700">{formatMoney(unitCents, currency, locale)}</p>
-          <p className="text-xs text-slate-500">{t('perPerson')}</p>
+    <aside id="booking" className="space-y-4">
+      <AvailabilityCalendar
+        slots={availability}
+        currency={currency}
+        locale={locale}
+        selectedDate={selectedDate}
+        onSelect={(slot) => setSelectedDate(slot.date)}
+        seatsLabel={t('availableSeats')}
+      />
+      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-soft lg:sticky lg:top-24">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-slate-500">{t('from')}</p>
+            <p className="text-3xl font-black text-brand-700">{formatMoney(unitCents, currency, locale)}</p>
+            <p className="text-xs text-slate-500">{t('perPerson')}</p>
+          </div>
+          <ShoppingCart className="size-8 text-brand-600" />
         </div>
-        <ShoppingCart className="size-8 text-brand-600" />
-      </div>
-      <div className="mt-6 space-y-4">
-        <label className="block text-sm font-bold text-slate-700">
-          {t('selectDate')}
-          <select value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-950">
-            {availability.map((item) => (
-              <option key={item.id} value={item.date}>
-                {new Intl.DateTimeFormat(locale, {dateStyle: 'medium'}).format(new Date(item.date))} · {item.seatsRemaining} {t('availableSeats')}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-bold text-slate-700">
-          {t('guests')}
-          <input type="number" min={1} max={selectedSlot?.seatsRemaining ?? 30} value={guests} onChange={(event) => setGuests(Number(event.target.value))} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-slate-950" />
-        </label>
-        <div className="rounded-2xl bg-cyan-50 p-4">
-          <div className="flex justify-between text-sm font-semibold text-slate-700"><span>{t('total')}</span><span>{formatMoney(totalCents, currency, locale)}</span></div>
+        <div className="mt-6 space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{t('selectDate')}</p>
+            <p className="mt-1 text-base font-black text-slate-900">{formattedSelectedDate || '—'}</p>
+            {selectedSlot ? (
+              <p className="mt-1 text-xs font-semibold text-slate-500">
+                {selectedSlot.seatsRemaining} {t('availableSeats')}
+              </p>
+            ) : null}
+          </div>
+          <label className="block text-sm font-bold text-slate-700">
+            {t('guests')}
+            <input
+              type="number"
+              min={1}
+              max={selectedSlot?.seatsRemaining ?? 30}
+              value={guests}
+              onChange={(event) => setGuests(Math.max(1, Number(event.target.value) || 1))}
+              className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-slate-950"
+            />
+          </label>
+          <div className="rounded-2xl bg-cyan-50 p-4">
+            <div className="flex justify-between text-sm font-semibold text-slate-700">
+              <span>{t('total')}</span>
+              <span>{formatMoney(totalCents, currency, locale)}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => addToCart(false)}
+            disabled={!selectedSlot}
+            className="w-full rounded-full border border-brand-600 px-5 py-3 text-sm font-bold text-brand-700 transition hover:bg-cyan-50 disabled:opacity-50"
+          >
+            {t('addToCart')}
+          </button>
+          <button
+            type="button"
+            onClick={() => addToCart(true)}
+            disabled={!selectedSlot}
+            className="w-full rounded-full bg-brand-600 px-5 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-brand-700 disabled:opacity-50"
+          >
+            {t('checkout')}
+          </button>
         </div>
-        <button type="button" onClick={() => addToCart(false)} className="w-full rounded-full border border-brand-600 px-5 py-3 text-sm font-bold text-brand-700 transition hover:bg-cyan-50">
-          {t('addToCart')}
-        </button>
-        <button type="button" onClick={() => addToCart(true)} className="w-full rounded-full bg-brand-600 px-5 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-brand-700">
-          {t('checkout')}
-        </button>
-      </div>
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white p-3 shadow-soft md:hidden">
-        <button type="button" onClick={() => addToCart(true)} className="w-full rounded-full bg-brand-600 px-5 py-4 text-sm font-black text-white">
-          {t('bookNow')} · {formatMoney(totalCents, currency, locale)}
-        </button>
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white p-3 shadow-soft md:hidden">
+          <button
+            type="button"
+            onClick={() => addToCart(true)}
+            disabled={!selectedSlot}
+            className="w-full rounded-full bg-brand-600 px-5 py-4 text-sm font-black text-white disabled:opacity-50"
+          >
+            {t('bookNow')} · {formatMoney(totalCents, currency, locale)}
+          </button>
+        </div>
       </div>
     </aside>
   );
