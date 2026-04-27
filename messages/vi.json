@@ -53,7 +53,11 @@
     "perPerson": "mỗi khách",
     "reviews": "đánh giá",
     "viewDetails": "Xem chi tiết",
-    "noResults": "Không có tour nào phù hợp."
+    "noResults": "Không có tour nào phù hợp.",
+    "apply": "Áp dụng",
+    "clear": "Xoá lọc",
+    "page": "Trang",
+    "showingResults": "{count} tour"
   },
   "detail": {
     "bookNow": "Đặt ngay",
@@ -71,7 +75,9 @@
     "addToCart": "Thêm vào giỏ",
     "checkout": "Thanh toán",
     "availableSeats": "chỗ còn lại",
-    "schemaLabel": "Dữ liệu tour có cấu trúc"
+    "schemaLabel": "Dữ liệu tour có cấu trúc",
+    "home": "Trang chủ",
+    "tours": "Tour"
   },
   "checkout": {
     "metaTitle": "Thanh toán | BayVoyage",
